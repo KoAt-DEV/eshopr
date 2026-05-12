@@ -1,0 +1,21 @@
+services:
+  api: 
+    container_name: eshopr-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+     - "3000:8080"
+    env_file:
+     - .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+
+    
+
