@@ -1,22 +1,35 @@
-# EShopR - E-Commerce API
+# EShopR - E-Commerce Backend API
 
-A modern, scalable REST API for an e-commerce platform built with Go, featuring clean architecture principles and containerized deployment.
+A modern, scalable REST API for an e-commerce platform built with Go, featuring clean architecture principles, comprehensive middleware, and containerized deployment.
 
 ## Overview
 
-EShopR is a backend API service designed for e-commerce operations. It provides a robust foundation for managing users, products, orders, and other core e-commerce functionalities with:
+EShopR is a backend API service for e-commerce operations. The project provides a foundation with:
 
 - **Clean Architecture**: Organized structure with clear separation of concerns (domain, service, repository, handler layers)
-- **Production-Ready**: Comprehensive logging, error handling, and request tracing
-- **Containerized**: Docker support for consistent development and deployment
-- **Type-Safe**: Built with Go for high performance and reliability
+- **Middleware Stack**: Request ID tracking, recovery handling, and comprehensive logging
+- **Authentication Ready**: JWT utilities integrated for secure authentication
+- **Database Integration**: PostgreSQL support with repository pattern implementation
+- **Containerized**: Docker & Docker Compose for consistent development and production deployment
+- **Type-Safe**: Built with Go and Gin framework for high performance and reliability
+
+## Tech Stack
+
+- **Framework**: [Gin Web Framework](https://github.com/gin-gonic/gin)
+- **Language**: Go 1.25.0+
+- **Database**: PostgreSQL
+- **Authentication**: JWT (golang-jwt/jwt)
+- **Configuration**: Environment variables with caarlos0/env
+- **Docker**: Multi-stage builds with Alpine for minimal image size
 
 ## Prerequisites
 
 - Go 1.25.0 or higher
-- Docker & Docker Compose (optional, for containerized deployment)
+- Docker & Docker Compose (for containerized deployment)
 - Make (for running build commands)
+- PostgreSQL (for local development or use Docker Compose)
 - golangci-lint (optional, for code linting)
+- goose (for database migrations)
 
 ## Installation
 
@@ -35,30 +48,34 @@ go mod download
 
 ## Configuration
 
-The application uses environment-based configuration. Create a `.env` file in the project root:
+The application uses environment-based configuration. Create or update a `.env` file in the project root:
 
-```bash
+```env
 # App Configuration
-APP_ENVIRONMENT=development
 APP_PORT=8080
+APP_ENV=development  # development or production
 
-# Database Configuration
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=your_db_user
-DB_PASSWORD=your_db_password
-DB_NAME=eshopr
+# JWT
+JWT_ACCESS_SECRET=supersecretaccesstokensecret
+JWT_ACCESS_EXPIRE=1h
+JWT_REFRESH_SECRET=supersecretrefreshtokensecret
+JWT_REFRESH_EXPIRE=720h
+
+# PostgreSQL
+POSTGRES_USER=postgresuser
+POSTGRES_PASSWORD=password
+POSTGRES_DBNAME=eshopr
+POSTGRES_HOST=host
+POSTGRES_PORT=port
+POSTGRES_SSLMODE=disable
+POSTGRES_URL=postgres://postgresuser:password@host:port/eshopr?sslmode=disable
 ```
 
-Or copy from the example:
-
-```bash
-cp .env.example .env
-```
+An `.env.example` file is provided as a template.
 
 ## Running the Application
 
-### Local Development
+### Local Development (Direct)
 
 ```bash
 # Build the application
@@ -67,8 +84,16 @@ make build
 # Run the application
 make run
 
-# Run with go run directly
-go run ./cmd/app
+# Lint code
+make lint
+
+# Run tests
+make test
+
+# Database migrations
+make migrate-up    # Run pending migrations
+make migrate-down  # Rollback migrations
+make migrate-status # Check migration status
 ```
 
 The API will be available at `http://localhost:8080`
@@ -76,40 +101,54 @@ The API will be available at `http://localhost:8080`
 ### Using Docker Compose
 
 ```bash
-# Start the application and dependencies
+# Start services (API)
 make docker-up
-# Shorthand: make d-up
+# or: make d-up
 
-# Stop the application
+# Stop all services
 make docker-down
-# Shorthand: make d-down
+# or: make d-down
 
-# Restart the application
+# Restart services
 make docker-restart
-# Shorthand: make d-restart
+# or: make d-restart
 
 # View logs
 make docker-logs
-# Shorthand: make d-logs
+# or: make d-logs
 ```
+
+When using Docker Compose, the API is available at `http://localhost:3000`
 
 ## API Endpoints
 
 ### Health Check
 
-```bash
-GET /health
-```
+- **GET** `/` - Basic health check
+  ```json
+  {
+    "message": "EShopR API is up and running!"
+  }
+  ```
 
-Returns the API health status.
+- **GET** `/health` - Detailed health check
+  ```json
+  {
+    "message": "API is healthy!"
+  }
+  ```
 
-### Root Endpoint
+### User Management
 
-```bash
-GET /
-```
-
-Returns a welcome message confirming the API is running.
+- **POST** `/api/v1/users/register` - Register a new user
+  ```json
+  {
+    "email": "user@example.com",
+    "first_name": "John",
+    "last_name": "Doe",
+    "password": "securepassword"
+  }
+  ```
 
 ## Project Structure
 
@@ -117,109 +156,84 @@ Returns a welcome message confirming the API is running.
 eshopr/
 ├── cmd/
 │   └── app/
-│       └── main.go              # Application entry point
+│       └── main.go           # Application entry point
 ├── internal/
 │   ├── config/
-│   │   └── config.go            # Configuration management
+│   │   └── config.go         # Configuration management
+│   ├── database/
+│   │   └── postgres.go       # PostgreSQL connection
 │   ├── middleware/
 │   │   └── logger.go            # HTTP middleware (logging, recovery, request ID)
 │   ├── pkg/
-│   │   └── logger/
-│   │       └── logger.go        # Logger utility
-│   └── user/
-│       ├── domain/
-│       │   ├── entity.go        # User domain models
-│       │   └── errors.go        # Domain-specific errors
-│       ├── dto/                 # Data Transfer Objects
-│       ├── handler/             # HTTP request handlers
-│       ├── repository/          # Database access layer
-│       └── service/             # Business logic layer
-├── migrations/                  # Database migrations
-├── docker-compose.yml           # Docker Compose configuration
-├── Dockerfile                   # Docker image definition
-├── Makefile                     # Build and run commands
-├── go.mod                       # Go module dependencies
-└── README.md                    # This file
+│   │   └── logger/           # Logging utilities
+│   └── user/                 # User domain module
+│       ├── domain/           # Domain entities and errors
+│       ├── dto/              # Data Transfer Objects
+│       ├── handler/          # HTTP handlers
+│       ├── repository/       # Data access layer (PostgreSQL)
+│       └── service/          # Business logic
+├── migrations/               # Database migrations
+├── docker-compose.yml        # Docker Compose configuration
+├── Dockerfile                # Multi-stage Docker build
+├── Makefile                  # Build commands
+├── go.mod                    # Go module definition
+└── README.md                 # This file
 ```
 
-## Key Features
+## Features
 
-### Middleware Stack
+- ✅ **User Registration** - Sign up with email and password
+- ✅ **JWT Authentication** - Token-based authentication with access and refresh tokens
+- ✅ **Password Hashing** - Bcrypt password hashing for security
+- ✅ **Database Integration** - PostgreSQL with migration support
+- ✅ **Structured Logging** - Comprehensive logging with slog
+- ✅ **Middleware** - Request ID tracking, recovery, and logging middleware
+- ✅ **Clean Architecture** - Domain, service, repository, and handler layers
+- ✅ **Docker Support** - Multi-stage builds with Alpine for minimal image size
 
-- **Request ID Middleware**: Unique request tracking
-- **Logger Middleware**: HTTP request/response logging
-- **Recovery Middleware**: Graceful error handling and panic recovery
+## Development
 
-### Logging
+### Code Quality
 
-Structured logging with environment-aware configuration (development/production modes)
-
-### Architecture Layers
-
-- **Domain**: Core business entities and domain logic
-- **Service**: Business logic implementation
-- **Repository**: Data access and persistence
-- **Handler**: HTTP request/response handling
-- **Middleware**: Cross-cutting concerns
-
-## Development Commands
-
-All commands are defined in the `Makefile`:
-
-| Command | Description |
-|---------|-------------|
-| `make build` | Build the application |
-| `make run` | Run the application |
-| `make lint` | Run code linting |
-| `make test` | Run tests |
-| `make docker-up` | Start Docker containers |
-| `make docker-down` | Stop Docker containers |
-| `make docker-restart` | Restart Docker containers |
-| `make docker-logs` | View Docker logs |
-
-## Dependencies
-
-- **gin-gonic/gin**: HTTP web framework
-- **caarlos0/env**: Environment variable parsing
-- **google/uuid**: UUID generation
-- **joho/godotenv**: .env file loading
-
-## Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `APP_ENVIRONMENT` | Application environment (development/production) | development |
-| `APP_PORT` | API server port | 8080 |
-
-## Database Migrations
-
-Database migrations are located in the `migrations/` directory. Run migrations before starting the application:
-
-```bash
-# Migration commands will be added as database integration is implemented
-```
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## Code Quality
-
-Run linting before committing:
+Run linting to ensure code quality:
 
 ```bash
 make lint
 ```
 
-Run tests to ensure code quality:
+### Testing
+
+Run the test suite:
 
 ```bash
 make test
 ```
+
+### Docker Build Details
+
+The Dockerfile uses a multi-stage build:
+1. **Builder stage**: Compiles the Go application with minimal dependencies
+2. **Final stage**: Alpine-based runtime image with CA certificates and curl
+
+## Dependencies
+
+Key project dependencies:
+- **gin-gonic/gin** - HTTP web framework
+- **caarlos0/env** - Environment variable parsing
+- **golang-jwt/jwt** - JWT authentication
+- **google/uuid** - UUID generation
+- **joho/godotenv** - .env file loading
+- **golang.org/x/crypto** - Cryptographic functions
+- **pressly/goose** - Database migration tool
+
+See `go.mod` for the complete dependency list.
+
+## Middleware Stack
+
+- **Request ID Middleware**: Assigns unique ID to each request for tracking
+- **Logger Middleware**: Logs all HTTP requests and responses with structured data
+- **Recovery Middleware**: Catches panics and gracefully returns error responses
+
 
 ## Deployment
 

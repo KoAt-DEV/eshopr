@@ -12,6 +12,8 @@ func New(env string) *slog.Logger {
 	switch env {
 	case "dev", "development":
 		level = slog.LevelDebug
+	case "prod", "production":
+		level = slog.LevelInfo
 	default:
 		level = slog.LevelInfo
 	}

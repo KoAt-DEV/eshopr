@@ -1,12 +1,14 @@
 package repository
 
 import (
+	"context"
+
 	"github.com/KoAt-DEV/eshopr/internal/user/domain"
 	"github.com/google/uuid"
 )
 
 type UserRepository interface {
-	Create(user *domain.User) error
-	FindByID(id uuid.UUID) (*domain.User, error)
-	FindByEmail(email string) (*domain.User, error)
+	Create(ctx context.Context, user *domain.User) error
+	FindByID(ctx context.Context, id uuid.UUID) (*domain.User, error)
+	FindByEmail(ctx context.Context, email string) (*domain.User, error)
 }

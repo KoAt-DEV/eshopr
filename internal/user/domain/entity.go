@@ -9,11 +9,13 @@ import (
 )
 
 type User struct {
-	ID        uuid.UUID
-	Email     string
-	FirstName string
-	LastName  string
-	Address   string
+	ID           uuid.UUID
+	Email        string
+	FirstName    string
+	LastName     string
+	PasswordHash string
+	Role         string
+	// Removed Address field, will be a separate domain module
 	Active    bool
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -29,12 +31,12 @@ func (u *User) Validate() error {
 	}
 
 	firstName := strings.TrimSpace(u.FirstName)
-	if firstName == "" || len(firstName) < 2 {
+	if len([]rune(firstName)) < 2 {
 		return ErrFirstNameTooShort
 	}
 
 	lastName := strings.TrimSpace(u.LastName)
-	if lastName == "" || len(lastName) < 2 {
+	if len([]rune(lastName)) < 2 {
 		return ErrLastNameTooShort
 	}
 
